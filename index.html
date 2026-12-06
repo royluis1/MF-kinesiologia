@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MF Kinesiologia Activa · Turnos y ubicación</title>
+<title>MF Kinesiología Activa · Turnos y ubicación</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fff;--soft:#eef4ff;--mid:#d3e2fb;--line:#dbe6f8;--blue:#1558d6;--blue2:#0e3f9e;--ink:#10264a;--mute:#4d6285;--on:#fff;--ok:#0f8a5f;
+:root{--bg:#fff;--soft:#eef4ff;--mid:#d3e2fb;--line:#dbe6f8;--blue:#1a4a8e;--blue2:#3bb6ff;--ink:#10264a;--mute:#4d6285;--on:#fff;--ok:#0f8a5f;
 --h:Lexend,system-ui,sans-serif;--b:"Nunito Sans",system-ui,sans-serif;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1730;--soft:#12264a;--mid:#1d3a6c;--line:#223f73;--blue:#5b94ff;--blue2:#8db3ff;--ink:#e8efff;--mute:#a4b5d6;--on:#0b1730;--ok:#4cd2a0}}
@@ -32,9 +32,11 @@ a{color:inherit}
 .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:36px 0 72px}
 .hero h1{font-size:clamp(2.2rem,5vw,3.6rem);letter-spacing:-.02em}
 .hero p{color:var(--mute);font-size:1.15rem;max-width:46ch;margin:18px 0 26px}
+.hero .tagline{color:var(--blue);font:600 1rem var(--h);margin:14px 0 -8px}
 .row{display:flex;flex-wrap:wrap;gap:12px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
-.chip{background:var(--soft);color:var(--blue2);border-radius:999px;padding:6px 14px;font-size:.9rem;font-weight:600}
+.chip{background:var(--soft);color:var(--blue);border-radius:999px;padding:6px 14px;font-size:.9rem;font-weight:600}
+.chips .chip{text-decoration:none}
 .art{background:var(--soft);border-radius:32px;padding:26px;aspect-ratio:1/1;display:grid;place-items:center}
 .art svg{width:100%;height:100%}
 section{padding:72px 0}
@@ -72,8 +74,12 @@ h2{font-size:clamp(1.8rem,3.6vw,2.5rem);margin-bottom:10px;letter-spacing:-.01em
 .info b{display:block;font:600 .85rem var(--h);color:var(--blue);margin-bottom:2px}
 .hrs{display:grid;grid-template-columns:auto 1fr;gap:2px 20px}
 .map{border-radius:24px;overflow:hidden;background:var(--soft);min-height:340px;position:relative}
-.map svg{width:100%;height:100%;display:block}
-.map a{position:absolute;left:16px;bottom:16px}
+.map iframe{width:100%;height:100%;min-height:340px;border:0;border-radius:24px;display:block}
+.map-fallback{display:none;position:absolute;inset:0;width:100%;height:100%}
+.map.fallback .map-fallback{display:block}
+.map-links{position:absolute;left:16px;bottom:16px;display:flex;flex-wrap:wrap;gap:8px}
+.map-links .btn{padding:10px 14px}
+.hrs .closed{color:#8a4b55;font-weight:700}
 footer{border-top:1px solid var(--line);padding:26px 0 110px;color:var(--mute);font-size:.9rem;text-align:center}
 .wa{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:30;width:58px;height:58px;border-radius:50%;background:#25d366;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .wa svg{width:31px;height:31px;fill:#fff}
@@ -87,7 +93,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 110px;color:var(--mute);f
 <body>
 <div class="w">
 <header class="top">
-<a class="logo" href="#"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="var(--blue)"/><rect x="16" y="7" width="8" height="6" rx="3" fill="var(--on)"/><rect x="17.5" y="15" width="8" height="6" rx="3" fill="var(--on)"/><rect x="15.500" y="23" width="8" height="6" rx="3" fill="var(--on)"/><rect x="14" y="31" width="8" height="4" rx="2" fill="var(--on)"/></svg>MF Kinesiologia Activa</a>
+<a class="logo" href="#"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="var(--blue)"/><rect x="16" y="7" width="8" height="6" rx="3" fill="var(--on)"/><rect x="17.5" y="15" width="8" height="6" rx="3" fill="var(--on)"/><rect x="15.500" y="23" width="8" height="6" rx="3" fill="var(--on)"/><rect x="14" y="31" width="8" height="4" rx="2" fill="var(--on)"/></svg>MF Kinesiología Activa</a>
 <nav class="nav"><a href="#servicios">Servicios</a><a href="#turnos">Turnos</a><a href="#donde">Dónde estamos</a><a class="btn" href="#turnos">Sacar turno</a></nav>
 </header>
 
@@ -95,9 +101,10 @@ footer{border-top:1px solid var(--line);padding:26px 0 110px;color:var(--mute);f
 <div class="hero">
 <div>
 <h1 class="rise">Volvé a moverte sin dolor.</h1>
+<p class="tagline rise">Kinesiología · Gimnasio</p>
 <p class="rise d1">Rehabilitación y kinesiología con atención personalizada. Sacá tu turno en un minuto y te lo confirmamos por WhatsApp.</p>
-<div class="row rise d2"><a class="btn" href="#turnos">Sacar turno</a><a class="btn out" href="#donde">Cómo llegar</a></div>
-<div class="chips rise d2"><span class="chip">Lunes a viernes 8 a 19 h</span><span class="chip">Sábados 9 a 13 h</span><span class="chip">Obras sociales y particulares</span></div>
+<div class="row rise d2"><a class="btn" href="#turnos">Sacar turno</a><a class="btn out" href="https://www.google.com/maps/dir/?api=1&amp;destination=Manuel+Lainez+369%2C+Villa+Mercedes%2C+San+Luis" target="_blank" rel="noopener">Cómo llegar</a></div>
+<div class="chips rise d2"><a class="chip" href="#horarios">Ver horarios</a></div>
 </div>
 <div class="art rise d1"><svg viewBox="0 0 300 300" role="img" aria-label="Ilustración de una columna vertebral"><circle cx="150" cy="150" r="128" fill="var(--bg)"/><path d="M60 96c40 14 70 0 90-30s60-44 90-30" fill="none" stroke="var(--mid)" stroke-width="3" stroke-linecap="round"/><g fill="var(--blue)"><rect x="132" y="46" width="40" height="26" rx="13"/><rect x="138" y="80" width="42" height="26" rx="13"/><rect x="142" y="114" width="44" height="26" rx="13"/><rect x="142" y="148" width="46" height="26" rx="13"/><rect x="138" y="182" width="46" height="26" rx="13"/><rect x="132" y="216" width="44" height="26" rx="13"/></g><g fill="var(--mid)"><circle cx="100" cy="92" r="8"/><circle cx="204" cy="150" r="10"/><circle cx="96" cy="196" r="9"/></g></svg></div>
 </div>
@@ -136,7 +143,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 110px;color:var(--mute);f
 <dl><dt>Servicio</dt><dd id="s1">—</dd><dt>Día</dt><dd id="s2">—</dd><dt>Horario</dt><dd id="s3">—</dd><dt>Paciente</dt><dd id="s4">—</dd></dl>
 <button class="btn" id="go" disabled>Pedir turno por WhatsApp</button>
 <div class="ok" id="ok"></div>
-<p class="note">Los horarios son de ejemplo. Para que se bloqueen de verdad hace falta conectar una agenda.</p>
+<p class="note">El equipo confirma la disponibilidad del turno por WhatsApp.</p>
 </div>
 </div>
 </div></section>
@@ -144,53 +151,73 @@ footer{border-top:1px solid var(--line);padding:26px 0 110px;color:var(--mute);f
 <div class="w">
 <section id="donde">
 <h2>Dónde estamos</h2>
-<p class="sub">Datos de ejemplo: reemplazar por la dirección real.</p>
+<p class="sub">Estamos en Manuel Lainez 369, Villa Mercedes, San Luis.</p>
 <div class="loc">
 <div class="info">
-<div><b>Dirección</b>Calle Ejemplo 123, piso 1, Ciudad</div>
-<div><b>Horarios</b><div class="hrs" style="padding:0;border:0"><span>Lunes a viernes</span><span>8:00 a 12:00 y 15:00 a 19:00</span><span>Sábados</span><span>9:00 a 13:00</span></div></div>
-<div><b>Teléfono y WhatsApp</b>+54 9 2657 00-0000</div>
-<div><b>Mail</b><a href="mailto:turnos@kinesiovita.example">turnos@kinesiovita.example</a></div>
-<div><b>Cómo llegar</b>A dos cuadras de la plaza central. Estacionamiento sobre la calle.</div>
+<div><b>Dirección</b>Manuel Lainez 369, D5730 Villa Mercedes, San Luis.</div>
+<div id="horarios"><b>Horarios</b><div class="hrs" style="padding:0;border:0">
+<span>Lunes</span><span>7:30 a 11:00 y 14:00 a 20:00</span>
+<span>Martes</span><span>7:30 a 11:00 y 14:00 a 20:00</span>
+<span>Miércoles</span><span>14:00 a 20:00</span>
+<span>Jueves</span><span>7:30 a 11:00 y 14:00 a 20:00</span>
+<span>Viernes</span><span>12:00 a 18:00</span>
+<span>Sábado</span><span class="closed">Cerrado</span>
+<span>Domingo</span><span class="closed">Cerrado</span>
+</div></div>
+<div><b>Teléfono y WhatsApp</b><a href="tel:+5492657326131">+54 9 2657 32-6131</a></div>
 </div>
-<div class="map"><svg viewBox="0 0 520 380" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mapa esquemático"><rect width="520" height="380" fill="var(--soft)"/><g stroke="var(--bg)" stroke-width="16"><path d="M0 120H520M0 270H520M130 0V380M360 0V380"/></g><g stroke="var(--bg)" stroke-width="7"><path d="M0 200H520M250 0V380M0 50H520M440 0V380"/></g><rect x="150" y="136" width="90" height="56" rx="8" fill="var(--mid)"/><rect x="270" y="286" width="70" height="64" rx="8" fill="var(--mid)"/><g transform="translate(250 196)"><path d="M0 0c-14-18-24-28-24-44a24 24 0 0 1 48 0c0 16-10 26-24 44z" fill="var(--blue)"/><circle cy="-44" r="9" fill="var(--on)"/></g></svg>
-<a class="btn" href="https://www.google.com/maps/search/?api=1&query=Calle%20Ejemplo%20123" target="_blank" rel="noopener">Abrir en Google Maps</a></div>
+<div class="map" id="mapa">
+<iframe src="https://www.google.com/maps?q=Manuel+Lainez+369,+Villa+Mercedes,+San+Luis&amp;output=embed" loading="lazy" title="Mapa de MF Kinesiología Activa, Manuel Lainez 369, Villa Mercedes"></iframe>
+<svg class="map-fallback" viewBox="0 0 520 380" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mapa esquemático de Manuel Lainez y Dr. Mestre"><rect width="520" height="380" fill="var(--soft)"/><g stroke="var(--bg)" stroke-width="16"><path d="M0 120H520M0 270H520M130 0V380M360 0V380"/></g><g stroke="var(--bg)" stroke-width="7"><path d="M0 200H520M250 0V380M0 50H520M440 0V380"/></g><text x="20" y="108" fill="var(--ink)" font-size="15">Dr. Mestre</text><text x="263" y="32" fill="var(--ink)" font-size="15" transform="rotate(90 263 32)">Manuel Lainez</text><rect x="150" y="136" width="90" height="56" rx="8" fill="var(--mid)"/><rect x="270" y="286" width="70" height="64" rx="8" fill="var(--mid)"/><g transform="translate(250 196)"><path d="M0 0c-14-18-24-28-24-44a24 24 0 0 1 48 0c0 16-10 26-24 44z" fill="var(--blue)"/><circle cy="-44" r="9" fill="var(--on)"/></g></svg>
+<div class="map-links"><a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=Manuel+Lainez+369%2C+Villa+Mercedes%2C+San+Luis" target="_blank" rel="noopener">Abrir en Google Maps</a><a class="btn out" href="https://www.google.com/maps/dir/?api=1&amp;destination=Manuel+Lainez+369%2C+Villa+Mercedes%2C+San+Luis" target="_blank" rel="noopener">Cómo llegar</a></div>
+</div>
 </div>
 </section>
 </div>
-<footer><div class="w">© 2026 MF Kinesiologia Activa · Textos y datos de ejemplo para prototipo</div></footer>
-<a class="wa" href="https://wa.me/5492657000000" aria-label="Escribir por WhatsApp"><svg viewBox="0 0 32 32"><path d="M16 3C9 3 3.400 8.600 3.400 15.500c0 2.300.600 4.400 1.700 6.300L3 29l7.400-1.900a12.600 12.600 0 0 0 5.600 1.300c7 0 12.600-5.600 12.600-12.50<PASSWORD>"/><rect x="14" y="31" width="8" height="4" rx="2" fill="var(--on)"/></svg></a>
+<footer><div class="w">© 2026 MF Kinesiología Activa</div></footer>
+<a class="wa" href="https://wa.me/5492657326131" aria-label="Escribir por WhatsApp a MF Kinesiología Activa"><svg viewBox="0 0 32 32"><path d="M16 3C9 3 3.400 8.600 3.400 15.500c0 2.300.600 4.400 1.700 6.300L3 29l7.400-1.900a12.600 12.600 0 0 0 5.600 1.300c7 0 12.600-5.600 12.600-12.500 0-6.900-5.600-12.600-12.600-12.600zm0 22.100c-1.800 0-3.500-.500-5-1.400l-.400-.200-3 .800.800-2.900-.300-.500a9.800 9.800 0 0 1-1.500-5.300c0-5.200 4.200-9.400 9.400-9.400s9.400 4.200 9.400 9.400-4.200 9.500-9.400 9.500zm5.200-7.100c-.300-.200-1.800-.900-2.100-1-.300-.100-.500-.200-.700.200-.200.300-.800 1-.900 1.200-.200.200-.300.200-.600.100-.300-.200-1.300-.500-2.400-1.500-.900-.800-1.500-1.800-1.700-2.100-.200-.300 0-.500.100-.600.200-.200.300-.300.500-.500.200-.200.200-.300.300-.500.100-.200 0-.400 0-.500-.100-.200-.700-1.700-1-2.300-.300-.600-.500-.500-.700-.500h-.600c-.200 0-.500.100-.800.400-.300.300-1.100 1.100-1.100 2.600s1.100 3 1.200 3.200c.200.200 2.200 3.400 5.300 4.700.700.300 1.300.500 1.700.600.700.200 1.400.200 1.900.100.600-.100 1.800-.700 2.100-1.400.300-.700.300-1.300.200-1.400-.100-.100-.300-.200-.600-.300z"/></svg></a>
 
 <script>
 (function(){
-var NUM="5492657000000",SV=["Rehabilitación","Kinesiología deportiva","Fisioterapia","Postura y columna","Neurológica","Respiratoria"];
+var NUM="5492657326131",DURACION_TURNO=60,SV=["Rehabilitación","Kinesiología deportiva","Fisioterapia","Postura y columna","Neurológica","Respiratoria"];
 var DN=["dom","lun","mar","mié","jue","vie","sáb"],MN=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
-var st={s:null,d:null,t:null,taken:{}};
+var BLOQUES={1:[[450,660],[840,1200]],2:[[450,660],[840,1200]],3:[[840,1200]],4:[[450,660],[840,1200]],5:[[720,1080]]};
+var st={s:null,d:null,t:null};
 function $(i){return document.getElementById(i)}
-function slotsFor(d){return d.getDay()===6?["09:00","10:00","11:00","12:00"]:["08:00","09:00","10:00","11:00","15:00","16:00","17:00","18:00"]}
-function key(d){return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
-function busy(d,i){return (d.getDate()*7+i*3+d.getMonth())%5===0||st.taken[key(d)+"|"+slotsFor(d)[i]]}
+function hora(minutos){return String(Math.floor(minutos/60)).padStart(2,"0")+":"+String(minutos%60).padStart(2,"0")}
+function horariosPara(d){
+var bloques=BLOQUES[d.getDay()]||[],turnos=[];
+bloques.forEach(function(bloque){
+for(var inicio=bloque[0];inicio+DURACION_TURNO<=bloque[1];inicio+=DURACION_TURNO){
+var fin=inicio+DURACION_TURNO;
+turnos.push({label:hora(inicio)+" a "+hora(fin)+" h"})
+}
+});
+return turnos
+}
 function label(d){return DN[d.getDay()]+" "+d.getDate()+" de "+MN[d.getMonth()]}
 var days=[],c=new Date();c.setHours(0,0,0,0);
-while(days.length<8){c.setDate(c.getDate()+1);if(c.getDay()!==0)days.push(new Date(c))}
+while(days.length<8){c.setDate(c.getDate()+1);if(BLOQUES[c.getDay()])days.push(new Date(c))}
 function btn(txt,sub,pressed,fn,dis,cls){var b=document.createElement("button");b.type="button";b.className="o "+(cls||"");b.setAttribute("aria-pressed",pressed);if(dis)b.disabled=true;b.innerHTML=txt+(sub?"<small>"+sub+"</small>":"");b.onclick=fn;return b}
 function render(){
 var a=$("svc");a.innerHTML="";SV.forEach(function(x,i){a.appendChild(btn(x,"",st.s===i,function(){st.s=i;render()}))});
 var b=$("days");b.innerHTML="";days.forEach(function(d,i){b.appendChild(btn(DN[d.getDay()],d.getDate()+" "+MN[d.getMonth()],st.d===i,function(){st.d=i;st.t=null;render()},false,"day"))});
 var s=$("slots");s.innerHTML="";
 if(st.d===null){s.innerHTML='<span class="note">Elegí primero un día.</span>'}
-else{var d=days[st.d];slotsFor(d).forEach(function(t,i){s.appendChild(btn(t,"",st.t===t,function(){st.t=t;render()},busy(d,i)))})}
+else{var d=days[st.d];horariosPara(d).forEach(function(turno){s.appendChild(btn(turno.label,"",st.t===turno.label,function(){st.t=turno.label;render()}))})}
 var n=$("nm").value.trim(),p=$("ph").value.trim();
 $("s1").textContent=st.s===null?"—":SV[st.s];$("s2").textContent=st.d===null?"—":label(days[st.d]);$("s3").textContent=st.t||"—";$("s4").textContent=n||"—";
 $("go").disabled=!(st.s!==null&&st.d!==null&&st.t&&n&&p.length>=6)}
 $("nm").oninput=$("ph").oninput=render;
 $("go").onclick=function(){
-var d=days[st.d],m="Hola, quiero pedir un turno en Kinesiología Vita.%0AServicio: "+encodeURIComponent(SV[st.s])+"%0ADía: "+encodeURIComponent(label(d))+"%0AHorario: "+st.t+"%0APaciente: "+encodeURIComponent($("nm").value.trim())+"%0ATeléfono: "+encodeURIComponent($("ph").value.trim())+"%0ACobertura: "+encodeURIComponent($("os").value);
-window.open("https://wa.me/"+NUM+"?text="+m,"_blank","noopener");
-st.taken[key(d)+"|"+st.t]=true;
-var o=$("ok");o.className="ok on";o.textContent="Pedido enviado: "+label(d)+", "+st.t+" h. El equipo te confirma por WhatsApp.";
-st.t=null;render()};
+var d=days[st.d],m="Hola, quiero pedir un turno en MF Kinesiología Activa.\nServicio: "+SV[st.s]+"\nDía: "+label(d)+"\nHorario: "+st.t+"\nPaciente: "+$("nm").value.trim()+"\nTeléfono: "+$("ph").value.trim()+"\nCobertura: "+$("os").value;
+window.open("https://wa.me/"+NUM+"?text="+encodeURIComponent(m),"_blank","noopener");
+var o=$("ok");o.className="ok on";o.textContent="Pedido de turno: "+label(d)+", "+st.t+". El equipo te confirma por WhatsApp."};
 render();
+var mapa=$("mapa"),iframe=mapa.querySelector("iframe"),mapaCargado=false;
+iframe.onload=function(){mapaCargado=true};
+iframe.onerror=function(){mapa.classList.add("fallback")};
+window.setTimeout(function(){if(!mapaCargado)mapa.classList.add("fallback")},10000);
 })();
 </script>
 </body>
