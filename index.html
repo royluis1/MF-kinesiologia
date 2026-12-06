@@ -189,8 +189,7 @@ function horariosPara(d){
 var bloques=BLOQUES[d.getDay()]||[],turnos=[];
 bloques.forEach(function(bloque){
 for(var inicio=bloque[0];inicio+DURACION_TURNO<=bloque[1];inicio+=DURACION_TURNO){
-var fin=inicio+DURACION_TURNO;
-turnos.push({label:hora(inicio)+" a "+hora(fin)+" h"})
+turnos.push({label:hora(inicio)})
 }
 });
 return turnos
