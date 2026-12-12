@@ -6,10 +6,10 @@ import {
   RolPersonal,
 } from "../src/generated/prisma/client";
 
-const connectionString = process.env.DATABASE_URL;
+const connectionString = process.env.DIRECT_URL;
 
 if (!connectionString) {
-  throw new Error("DATABASE_URL es necesaria para ejecutar el seed.");
+  throw new Error("DIRECT_URL es necesaria para ejecutar el seed.");
 }
 
 const prisma = new PrismaClient({
@@ -42,15 +42,32 @@ const weeklyHours = [
 ] as const;
 
 async function main() {
-  const bootstrapOwnerEmails = (process.env.ADMIN_BOOTSTRAP_OWNER_EMAILS ?? "")
+  const ownerEmails = (process.env.OWNER_EMAILS ?? "")
     .split(",")
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean);
+  const staffEmails = (process.env.STAFF_EMAILS ?? "")
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+  const ownerEmailSet = new Set(ownerEmails);
 
-  for (const email of bootstrapOwnerEmails) {
+  for (const email of staffEmails.filter((staffEmail) => !ownerEmailSet.has(staffEmail))) {
     await prisma.personalAutorizado.upsert({
       where: { email },
-      update: {},
+      update: { rol: RolPersonal.SECRETARIA },
+      create: {
+        email,
+        rol: RolPersonal.SECRETARIA,
+        activo: true,
+      },
+    });
+  }
+
+  for (const email of ownerEmails) {
+    await prisma.personalAutorizado.upsert({
+      where: { email },
+      update: { rol: RolPersonal.DUENO },
       create: {
         email,
         rol: RolPersonal.DUENO,
