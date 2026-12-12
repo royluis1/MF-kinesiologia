@@ -5,6 +5,8 @@ import {
   PrismaClient,
   RolPersonal,
 } from "../src/generated/prisma/client";
+import { professionals } from "../src/data/professionals";
+import { services } from "../src/data/services";
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -55,7 +57,7 @@ async function main() {
   for (const email of staffEmails.filter((staffEmail) => !ownerEmailSet.has(staffEmail))) {
     await prisma.personalAutorizado.upsert({
       where: { email },
-      update: { rol: RolPersonal.SECRETARIA },
+      update: {},
       create: {
         email,
         rol: RolPersonal.SECRETARIA,
@@ -67,7 +69,7 @@ async function main() {
   for (const email of ownerEmails) {
     await prisma.personalAutorizado.upsert({
       where: { email },
-      update: { rol: RolPersonal.DUENO },
+      update: {},
       create: {
         email,
         rol: RolPersonal.DUENO,
@@ -78,14 +80,7 @@ async function main() {
 
   await prisma.configuracion.upsert({
     where: { id: 1 },
-    update: {
-      cupoTotalBloque: 10,
-      camillas: 2,
-      cupoPilates: 6,
-      horasLimiteCancelacion: 8,
-      horaAperturaSemana: null,
-      zonaHoraria: "America/Argentina/Buenos_Aires",
-    },
+    update: {},
     create: {
       id: 1,
       cupoTotalBloque: 10,
@@ -105,11 +100,7 @@ async function main() {
           nombre: category.nombre,
         },
       },
-      update: {
-        usaCamilla: null,
-        duracionBloques: null,
-        activa: true,
-      },
+      update: {},
       create: {
         ...category,
         usaCamilla: null,
@@ -121,13 +112,7 @@ async function main() {
   for (const [id, dia, startHour, startMinute, endHour, endMinute] of weeklyHours) {
     await prisma.horarioSemanal.upsert({
       where: { id },
-      update: {
-        area: Area.KINESIOLOGIA,
-        dia,
-        horaInicio: localTime(startHour, startMinute),
-        horaFin: localTime(endHour, endMinute),
-        nivel: null,
-      },
+      update: {},
       create: {
         id,
         area: Area.KINESIOLOGIA,
@@ -135,6 +120,39 @@ async function main() {
         horaInicio: localTime(startHour, startMinute),
         horaFin: localTime(endHour, endMinute),
         nivel: null,
+      },
+    });
+  }
+
+  for (const [index, professional] of professionals.entries()) {
+    await prisma.profesional.upsert({
+      where: { slug: professional.id },
+      update: {},
+      create: {
+        slug: professional.id,
+        nombre: professional.name,
+        area:
+          professional.area === "Pilates"
+            ? Area.PILATES
+            : Area.KINESIOLOGIA,
+        especialidades: professional.specialties,
+        fotoUrl: professional.photo,
+        fotoAlt: professional.photoAlt,
+        esEjemplo: professional.todo,
+        activo: true,
+        orden: index,
+      },
+    });
+  }
+
+  for (const service of services) {
+    await prisma.servicioPublico.upsert({
+      where: { slug: service.slug },
+      update: {},
+      create: {
+        slug: service.slug,
+        titulo: service.title,
+        descripcion: service.description,
       },
     });
   }

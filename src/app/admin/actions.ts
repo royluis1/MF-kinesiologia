@@ -417,6 +417,7 @@ const staffFormSchema = z.object({
 });
 
 export async function saveStaffAuthorization(formData: FormData) {
+  const actor = await requireAdminAction("staff.manage");
   const parsed = staffFormSchema.safeParse({
     email: formData.get("email"),
     rol: formData.get("rol"),
@@ -427,7 +428,6 @@ export async function saveStaffAuthorization(formData: FormData) {
     throw new Error(parsed.error.issues[0]?.message ?? "Revisá los datos.");
   }
 
-  const actor = await requireAdminAction("staff.manage");
   const prisma = getPrismaClient();
 
   await prisma.$transaction(async (tx) => {
@@ -513,6 +513,7 @@ export async function markPaymentNoticeReviewed(
   _previousState: PaymentNoticeReviewState,
   formData: FormData,
 ): Promise<PaymentNoticeReviewState> {
+  const actor = await requireAdminAction("payment-notifications.manage");
   const parsed = paymentNoticeSchema.safeParse(formData.get("avisoId"));
   if (!parsed.success) {
     return {
@@ -521,7 +522,6 @@ export async function markPaymentNoticeReviewed(
     };
   }
 
-  const actor = await requireAdminAction("payment-notifications.manage");
   const result = await getPrismaClient().$transaction(async (tx) => {
     const updated = await tx.avisoPago.updateMany({
       where: { id: parsed.data, estado: "PENDIENTE" },

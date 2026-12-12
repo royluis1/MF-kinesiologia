@@ -7,9 +7,13 @@ export type AdminSectionSlug =
   | "calendarios"
   | "asistencia"
   | "feriados"
+  | "horarios"
   | "cupos"
   | "categorias"
+  | "planes"
   | "equipo"
+  | "packs-vencidos"
+  | "auditoria"
   | "personal";
 
 export type AdminAction =
@@ -19,9 +23,13 @@ export type AdminAction =
   | "calendar.manage"
   | "attendance.manage"
   | "closures.manage"
+  | "schedules.manage"
   | "capacity.manage"
   | "categories.manage"
+  | "plans.manage"
   | "team.manage"
+  | "packs.reactivate"
+  | "audit.read"
   | "staff.manage";
 
 export type AdminSection = {
@@ -40,9 +48,13 @@ const sharedSections: readonly AdminSection[] = [
 const ownerSections: readonly AdminSection[] = [
   ...sharedSections,
   { slug: "feriados", label: "Feriados" },
+  { slug: "horarios", label: "Horarios semanales" },
   { slug: "cupos", label: "Cupos" },
   { slug: "categorias", label: "Categorías" },
+  { slug: "planes", label: "Planes" },
   { slug: "equipo", label: "Equipo" },
+  { slug: "packs-vencidos", label: "Reactivar packs" },
+  { slug: "auditoria", label: "Registro de cambios" },
   { slug: "personal", label: "Usuarios del personal" },
 ];
 
@@ -69,9 +81,13 @@ export const ADMIN_PERMISSIONS: Record<
       "calendar.manage",
       "attendance.manage",
       "closures.manage",
+      "schedules.manage",
       "capacity.manage",
       "categories.manage",
+      "plans.manage",
       "team.manage",
+      "packs.reactivate",
+      "audit.read",
       "staff.manage",
     ],
   },
@@ -79,9 +95,13 @@ export const ADMIN_PERMISSIONS: Record<
 
 export const OWNER_ONLY_ACTIONS: readonly AdminAction[] = [
   "closures.manage",
+  "schedules.manage",
   "capacity.manage",
   "categories.manage",
+  "plans.manage",
   "team.manage",
+  "packs.reactivate",
+  "audit.read",
   "staff.manage",
 ];
 

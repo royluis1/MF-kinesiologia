@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { connection } from "next/server";
 import { services } from "@/data/services";
+import { getPrismaClient } from "@/lib/prisma";
 
 const serviceIcons: Record<string, ReactNode> = {
   "kinesiologia-deportiva": (
@@ -36,7 +38,19 @@ const serviceIcons: Record<string, ReactNode> = {
   ),
 };
 
-export default function Treatments() {
+export default async function Treatments() {
+  await connection();
+  const savedServices = await getPrismaClient().servicioPublico.findMany({
+    orderBy: { slug: "asc" },
+    select: { slug: true, titulo: true, descripcion: true },
+  });
+  const serviceItems = savedServices.length
+    ? savedServices.map((service) => ({
+        slug: service.slug,
+        title: service.titulo,
+        description: service.descripcion,
+      }))
+    : services;
   return (
     <section id="servicios">
       <h2>Qué tratamos</h2>
@@ -45,7 +59,7 @@ export default function Treatments() {
         de tratamiento a tu medida. Consultá el valor por sesiones.
       </p>
       <div className="sv">
-        {services.map((service) => (
+        {serviceItems.map((service) => (
           <div key={service.slug}>
             <div className="ic">{serviceIcons[service.slug]}</div>
             <h3>

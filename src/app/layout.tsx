@@ -10,7 +10,7 @@ const lexend = Lexend({
   weight: ["500", "600", "700"],
 });
 const nunitoSans = Nunito_Sans({
-  variable: "--font-nunito-sans",
+  variable: "--font-nunito",
   subsets: ["latin"],
   weight: ["400", "600", "700"],
 });

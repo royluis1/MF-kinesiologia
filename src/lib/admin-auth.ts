@@ -8,6 +8,28 @@ import {
   type AdminSectionSlug,
 } from "@/lib/admin-permissions";
 import { getPrismaClient } from "@/lib/prisma";
+import { consumeSensitiveActionRateLimit } from "@/lib/rate-limit";
+
+const actionLimits: Partial<
+  Record<AdminAction, { maximumAttempts: number; windowMilliseconds: number }>
+> = {
+  "patients.manage": { maximumAttempts: 20, windowMilliseconds: 60_000 },
+  "packs.manage": { maximumAttempts: 10, windowMilliseconds: 60_000 },
+  "payment-notifications.manage": {
+    maximumAttempts: 20,
+    windowMilliseconds: 60_000,
+  },
+  "calendar.manage": { maximumAttempts: 20, windowMilliseconds: 60_000 },
+  "attendance.manage": { maximumAttempts: 60, windowMilliseconds: 60_000 },
+  "closures.manage": { maximumAttempts: 5, windowMilliseconds: 60_000 },
+  "schedules.manage": { maximumAttempts: 20, windowMilliseconds: 60_000 },
+  "capacity.manage": { maximumAttempts: 10, windowMilliseconds: 60_000 },
+  "categories.manage": { maximumAttempts: 20, windowMilliseconds: 60_000 },
+  "plans.manage": { maximumAttempts: 20, windowMilliseconds: 60_000 },
+  "team.manage": { maximumAttempts: 20, windowMilliseconds: 60_000 },
+  "packs.reactivate": { maximumAttempts: 5, windowMilliseconds: 60_000 },
+  "staff.manage": { maximumAttempts: 5, windowMilliseconds: 60_000 },
+};
 
 export async function requireActiveStaff() {
   const session = await auth();
@@ -50,5 +72,17 @@ export async function requireAdminSection(section: AdminSectionSlug) {
 export async function requireAdminAction(action: AdminAction) {
   const staff = await requireActiveStaff();
   assertAdminAction(staff.rol, action);
+  const limit = actionLimits[action];
+  if (limit) {
+    const result = await consumeSensitiveActionRateLimit(
+      `admin:${action}`,
+      staff.id,
+      limit.maximumAttempts,
+      limit.windowMilliseconds,
+    );
+    if (!result.allowed) {
+      redirect(`/admin/limite?segundos=${result.retryAfterSeconds}`);
+    }
+  }
   return staff;
 }

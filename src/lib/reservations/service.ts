@@ -3,6 +3,7 @@ import {
   addDays,
   classesUsed,
   localDateKey,
+  localDateTimeToInstant,
   openNextWeek,
   obtenerDisponibilidad as calcularDisponibilidad,
   remainingClasses,
@@ -63,6 +64,22 @@ export interface BookingTransaction {
   setReservationState(id: string, state: ReservationState): Promise<void>;
   cancelReservationsForCenter(ids: string[]): Promise<void>;
   createDayClosure(date: DateKey, reason: string): Promise<void>;
+  findActiveReservationsInRange(
+    start: Date,
+    endExclusive: Date,
+  ): Promise<BookingReservation[]>;
+  hasClosureOverlap(from: DateKey, through: DateKey): Promise<boolean>;
+  createDateRangeClosure(
+    from: DateKey,
+    through: DateKey,
+    reason: string,
+  ): Promise<string>;
+  linkClosureReservations(
+    closureId: string,
+    reservationIds: string[],
+  ): Promise<void>;
+  hasPendingClosureReservation(reservationId: string): Promise<boolean>;
+  markClosureReservationRebooked(reservationId: string): Promise<void>;
   writeAudit(
     actorId: string,
     action: string,
@@ -96,6 +113,14 @@ export type DayClosureResult = {
     bloques: number;
     reprogramarHasta: DateKey;
   }[];
+};
+
+export type ClosureRangeResult = {
+  cierreId: string;
+  desde: DateKey;
+  hasta: DateKey;
+  motivo: string;
+  afectados: DayClosureResult["afectados"];
 };
 
 export type AreaBalance = {
@@ -153,6 +178,14 @@ function dateLock(date: DateKey) {
 
 function userLock(userId: string) {
   return `reservas:usuario:${userId}`;
+}
+
+function datesInRange(from: DateKey, through: DateKey) {
+  const dates: DateKey[] = [];
+  for (let date = from; date <= through; date = addDays(date, 1)) {
+    dates.push(date);
+  }
+  return dates;
 }
 
 export function createReservationService(
@@ -487,6 +520,192 @@ export function createReservationService(
     });
   }
 
+  async function reprogramarCierre(
+    reserva: { id: string },
+    nuevoInicio: Date,
+    actor: { userId: string },
+  ) {
+    const ahora = clock();
+    return repository.transaction(async (transaction) => {
+      const initial = await transaction.findReservation(reserva.id);
+      if (
+        !initial ||
+        initial.estado !== "CANCELADA_CENTRO" ||
+        !(await transaction.hasPendingClosureReservation(initial.id))
+      ) {
+        throw new BookingRuleError(
+          "CLOSURE_RESERVATION_NOT_PENDING",
+          "Este turno no está pendiente de reprogramación por un cierre.",
+        );
+      }
+
+      const oldDate = localDateKey(initial.fechaHoraInicio, DEFAULT_TIME_ZONE);
+      const newDate = localDateKey(nuevoInicio, DEFAULT_TIME_ZONE);
+      const weekStart = startOfWeek(oldDate);
+      if (startOfWeek(newDate) !== weekStart) {
+        throw new BookingRuleError(
+          "RESCHEDULE_OUTSIDE_WEEK",
+          "Solo podés reprogramar dentro de la misma semana.",
+        );
+      }
+
+      await transaction.lockResources(
+        [...new Set([oldDate, newDate])]
+          .sort()
+          .map(dateLock)
+          .concat(userLock(initial.userId)),
+      );
+      assertAuthorizedStaff(
+        await transaction.getActorAuthorization(actor.userId),
+        true,
+      );
+
+      const current = await transaction.findReservation(reserva.id);
+      if (
+        !current ||
+        current.estado !== "CANCELADA_CENTRO" ||
+        !(await transaction.hasPendingClosureReservation(current.id))
+      ) {
+        throw new BookingRuleError(
+          "CLOSURE_RESERVATION_NOT_PENDING",
+          "Este turno ya fue reprogramado o no está pendiente.",
+        );
+      }
+
+      const context = await transaction.loadContext({
+        usuarioId: current.userId,
+        area: null,
+        semanaInicio: weekStart,
+        ahora,
+      });
+      const contextWithoutCurrent = {
+        ...context,
+        packs: context.packs.filter((pack) => pack.id === current.packId),
+        reservasUsuario: context.reservasUsuario.filter(
+          (item) => item.id !== current.id,
+        ),
+        reservasSemana: context.reservasSemana.filter(
+          (item) => item.id !== current.id,
+        ),
+      };
+      const validated = validarReserva(
+        contextWithoutCurrent,
+        current.categoriaId,
+        nuevoInicio,
+      );
+      const updated = await transaction.updateReservation(current.id, {
+        fechaHoraInicio: nuevoInicio,
+        bloques: validated.bloques,
+        nivelPilates: validated.nivelPilates,
+      });
+      await transaction.setReservationState(current.id, "RESERVADA");
+      await transaction.markClosureReservationRebooked(current.id);
+      await transaction.writeAudit(
+        actor.userId,
+        "RESERVA_REPROGRAMADA_TRAS_CIERRE",
+        {
+          reservaId: current.id,
+          desde: current.fechaHoraInicio.toISOString(),
+          hasta: nuevoInicio.toISOString(),
+        },
+      );
+      return updated;
+    });
+  }
+
+  async function cerrarRango(
+    desde: DateKey | Date,
+    hasta: DateKey | Date,
+    motivo: string,
+    actor: { userId: string },
+  ): Promise<ClosureRangeResult> {
+    const from = toDateKey(desde);
+    const through = toDateKey(hasta);
+    const reason = motivo.trim();
+    if (through < from) {
+      throw new BookingRuleError(
+        "INVALID_CLOSURE_RANGE",
+        "La fecha final no puede ser anterior a la inicial.",
+      );
+    }
+    if (!reason || reason.length > 240) {
+      throw new BookingRuleError(
+        "INVALID_CLOSURE_REASON",
+        "Indicá un motivo de hasta 240 caracteres.",
+      );
+    }
+
+    const days = datesInRange(from, through);
+    const start = localDateTimeToInstant(from, "00:00", DEFAULT_TIME_ZONE);
+    const endExclusive = localDateTimeToInstant(
+      addDays(through, 1),
+      "00:00",
+      DEFAULT_TIME_ZONE,
+    );
+    return repository.transaction(async (transaction) => {
+      await transaction.lockResources(days.map(dateLock));
+      assertAuthorizedStaff(
+        await transaction.getActorAuthorization(actor.userId),
+        true,
+      );
+      if (await transaction.hasClosureOverlap(from, through)) {
+        throw new BookingRuleError(
+          "CLOSURE_RANGE_OVERLAP",
+          "El rango se superpone con días que ya están marcados sin actividad.",
+        );
+      }
+
+      let affected = await transaction.findActiveReservationsInRange(
+        start,
+        endExclusive,
+      );
+      const affectedUsers = [...new Set(affected.map((item) => item.userId))].sort();
+      if (affectedUsers.length) {
+        await transaction.lockResources(affectedUsers.map(userLock));
+        affected = await transaction.findActiveReservationsInRange(
+          start,
+          endExclusive,
+        );
+      }
+
+      const closureId = await transaction.createDateRangeClosure(
+        from,
+        through,
+        reason,
+      );
+      const reservationIds = affected.map((reservation) => reservation.id);
+      await transaction.cancelReservationsForCenter(reservationIds);
+      await transaction.linkClosureReservations(closureId, reservationIds);
+      await transaction.writeAudit(actor.userId, "RANGO_DIAS_CERRADO", {
+        desde: from,
+        hasta: through,
+        motivo: reason,
+        reservasAfectadas: affected.length,
+      });
+
+      return {
+        cierreId: closureId,
+        desde: from,
+        hasta: through,
+        motivo: reason,
+        afectados: affected.map((reservation) => ({
+          reservaId: reservation.id,
+          usuarioId: reservation.userId,
+          categoriaId: reservation.categoriaId,
+          area: reservation.area,
+          inicio: reservation.fechaHoraInicio,
+          bloques: reservation.bloques,
+          reprogramarHasta: addDays(
+            startOfWeek(
+              localDateKey(reservation.fechaHoraInicio, DEFAULT_TIME_ZONE),
+            ),
+            5,
+          ),
+        })),
+      };
+    });
+  }
+
   async function cerrarDia(
     fecha: DateKey | Date,
     motivo: string,
@@ -645,6 +864,8 @@ export function createReservationService(
     marcarAsistencia,
     reprogramar,
     cerrarDia,
+    reprogramarCierre,
+    cerrarRango,
     saldoPorArea,
     abrirSemanaSiguiente,
   };

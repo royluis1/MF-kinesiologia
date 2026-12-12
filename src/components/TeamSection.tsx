@@ -1,18 +1,36 @@
 import Image from "next/image";
+import { connection } from "next/server";
 import { professionals, type ProfessionalArea } from "@/data/professionals";
+import { getPrismaClient } from "@/lib/prisma";
 
 type TeamSectionProps = {
   area?: ProfessionalArea;
   id?: string;
 };
 
-export default function TeamSection({
+export default async function TeamSection({
   area,
   id = "equipo",
 }: TeamSectionProps) {
-  const team = area
-    ? professionals.filter((professional) => professional.area === area)
-    : professionals;
+  await connection();
+  const savedTeam = await getPrismaClient().profesional.findMany({
+    where: {
+      activo: true,
+      ...(area ? { area: area === "Pilates" ? "PILATES" : "KINESIOLOGIA" } : {}),
+    },
+    orderBy: { orden: "asc" },
+  });
+  const team = savedTeam.length
+    ? savedTeam.map((professional) => ({
+        id: professional.id,
+        name: professional.nombre,
+        area: professional.area === "PILATES" ? "Pilates" as const : "Kinesiología" as const,
+        specialties: professional.especialidades,
+        photo: professional.fotoUrl ?? "/fotos/portada-1.jpg",
+        photoAlt: professional.fotoAlt ?? `Foto de ${professional.nombre}`,
+        todo: professional.esEjemplo,
+      }))
+    : professionals.filter((professional) => !area || professional.area === area);
 
   return (
     <section className="team-section" id={id}>
@@ -41,9 +59,11 @@ export default function TeamSection({
               <p>
                 <strong>Especialidades:</strong> {professional.specialties}
               </p>
-              <p className="team-card__photo-note">
-                Foto de referencia del centro; falta completar el retrato.
-              </p>
+              {professional.todo ? (
+                <p className="team-card__photo-note">
+                  Foto de referencia del centro; falta completar el retrato.
+                </p>
+              ) : null}
             </div>
           </article>
         ))}

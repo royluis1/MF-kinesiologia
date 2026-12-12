@@ -141,7 +141,7 @@
   background: var(--blue);
   color: var(--on);
   cursor: pointer;
-  font: 700 0.95rem var(--b);
+  font: 700 0.95rem var(--h);
 }
 
 .secondaryButton {
@@ -178,7 +178,7 @@
 }
 
 .errorMessage {
-  color: #b42318;
+  color: var(--error);
 }
 
 .successMessage {
@@ -259,7 +259,7 @@
   border-radius: 9px;
   background: var(--bg);
   color: var(--blue);
-  font: 700 0.95rem var(--b);
+  font: 700 0.95rem var(--h);
   text-decoration: none;
 }
 
@@ -372,6 +372,63 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.photoPreview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--mute);
+}
+
+.photoPreview img,
+.photoCard img {
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.photoGallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photoCard {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  max-width: 220px;
+  color: var(--mute);
+}
+
+.auditList {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auditItem {
+  display: grid;
+  gap: 8px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.auditDetail {
+  max-width: 100%;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .visuallyHidden {

@@ -1,8 +1,10 @@
+import { whatsappHref } from "@/lib/whatsapp";
+
 export default function WhatsAppButton() {
   return (
     <a
       className="wa"
-      href="https://wa.me/5492657326131"
+      href={whatsappHref()}
       aria-label="Escribir por WhatsApp a MF Kinesiología Activa"
     >
       <svg viewBox="0 0 32 32" aria-hidden="true">

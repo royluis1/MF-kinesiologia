@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { safeInternalRedirect } from "@/lib/internal-redirect";
 import { getPrismaClient } from "@/lib/prisma";
+import { consumeSensitiveActionRateLimit } from "@/lib/rate-limit";
 
 const profileSchema = z.object({
   nombre: z.string().trim().min(2, "Ingresá tu nombre.").max(150),
@@ -19,18 +20,29 @@ export async function savePatientProfile(
   _previousState: ProfileFormState,
   formData: FormData,
 ): Promise<ProfileFormState> {
+  const session = await auth();
+  if (!session?.user.id) {
+    redirect("/ingresar");
+  }
+
+  const rateLimit = await consumeSensitiveActionRateLimit(
+    "patient:profile",
+    session.user.id,
+    10,
+    60 * 60_000,
+  );
+  if (!rateLimit.allowed) {
+    return {
+      error: `Demasiados intentos. Esperá ${rateLimit.retryAfterSeconds} segundos y volvé a intentar.`,
+    };
+  }
+
   const parsed = profileSchema.safeParse({
     nombre: formData.get("nombre"),
     celular: formData.get("celular"),
   });
-
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Revisá los datos." };
-  }
-
-  const session = await auth();
-  if (!session?.user.id) {
-    redirect("/ingresar");
   }
 
   const prisma = getPrismaClient();
@@ -61,6 +73,12 @@ export async function savePatientProfile(
     }
   });
 
-  const callbackUrl = safeInternalRedirect(formData.get("callbackUrl"));
+  const callback = z
+    .string()
+    .max(2048)
+    .safeParse(formData.get("callbackUrl"));
+  const callbackUrl = safeInternalRedirect(
+    callback.success ? callback.data : null,
+  );
   redirect(callbackUrl);
 }

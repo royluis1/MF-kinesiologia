@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import ServiceGallery from "@/components/ServiceGallery";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import { services } from "@/data/services";
+import { getPrismaClient } from "@/lib/prisma";
 
 type ServicePageProps = {
   params: Promise<{ slug: string }>;
@@ -31,7 +33,22 @@ export async function generateMetadata({
 
 export default async function ServicePage({ params }: ServicePageProps) {
   const { slug } = await params;
-  const service = services.find((item) => item.slug === slug);
+  await connection();
+  const savedService = await getPrismaClient().servicioPublico.findUnique({
+    where: { slug },
+    include: { fotos: { orderBy: { orden: "asc" } } },
+  });
+  const fallbackService = services.find((item) => item.slug === slug);
+  const service = savedService
+    ? {
+        title: savedService.titulo,
+        description: savedService.descripcion,
+        gallery: savedService.fotos.map((photo) => ({
+          src: photo.fotoUrl,
+          alt: photo.alt,
+        })),
+      }
+    : fallbackService;
 
   if (!service) notFound();
 

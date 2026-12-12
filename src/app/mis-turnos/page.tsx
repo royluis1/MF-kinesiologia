@@ -7,6 +7,7 @@ import {
   formatReservationDate,
 } from "@/lib/patient-booking-view";
 import { getPrismaClient } from "@/lib/prisma";
+import { whatsappHref } from "@/lib/whatsapp";
 import styles from "@/app/patient.module.css";
 
 export default async function MyReservationsPage() {
@@ -76,7 +77,7 @@ export default async function MyReservationsPage() {
                             El plazo para cancelar terminó el{" "}
                             {formatReservationDate(cancelAt)}. Si necesitás
                             ayuda,{" "}
-                            <a href="https://wa.me/5492657326131">
+                            <a href={whatsappHref()}>
                               escribinos por WhatsApp
                             </a>
                             .

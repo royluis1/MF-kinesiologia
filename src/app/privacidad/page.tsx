@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import { whatsappHref } from "@/lib/whatsapp";
 
 export const metadata: Metadata = {
   title: "Aviso de privacidad | MF Kinesiología Activa",
@@ -37,7 +38,7 @@ export default function PrivacyPage() {
           </p>
           <p>
             Si tenés una consulta sobre este aviso,{" "}
-            <a href="https://wa.me/5492657326131">escribinos por WhatsApp</a>.
+            <a href={whatsappHref()}>escribinos por WhatsApp</a>.
           </p>
         </section>
       </main>

@@ -12,6 +12,11 @@ import PatientsSection from "@/app/admin/sections/PatientsSection";
 import PacksSection from "@/app/admin/sections/PacksSection";
 import CalendarSection from "@/app/admin/sections/CalendarSection";
 import AttendanceSection from "@/app/admin/sections/AttendanceSection";
+import ClosuresSection from "@/app/admin/sections/ClosuresSection";
+import OwnerSettingsSection from "@/app/admin/sections/OwnerSettingsSections";
+import ExpiredPacksSection from "@/app/admin/sections/ExpiredPacksSection";
+import AuditSection from "@/app/admin/sections/AuditSection";
+import PublicContentSection from "@/app/admin/sections/PublicContentSection";
 import styles from "../admin.module.css";
 
 type AdminPageSearchParams = {
@@ -23,6 +28,16 @@ type AdminPageSearchParams = {
   nivel?: string | string[];
   pacienteId?: string | string[];
   resultado?: string | string[];
+  preview?: string | string[];
+  desde?: string | string[];
+  hasta?: string | string[];
+  motivo?: string | string[];
+  cerrado?: string | string[];
+  error?: string | string[];
+  ok?: string | string[];
+  reprogramado?: string | string[];
+  actor?: string | string[];
+  accion?: string | string[];
 };
 
 export default async function AdminSectionPage({
@@ -54,6 +69,31 @@ export default async function AdminSectionPage({
 
   if (section === "asistencia") {
     return <AttendanceSection />;
+  }
+
+  if (section === "feriados") {
+    return <ClosuresSection searchParams={searchParams} />;
+  }
+
+  if (
+    section === "horarios" ||
+    section === "cupos" ||
+    section === "categorias" ||
+    section === "planes"
+  ) {
+    return <OwnerSettingsSection section={section} searchParams={searchParams} />;
+  }
+
+  if (section === "packs-vencidos") {
+    return <ExpiredPacksSection searchParams={searchParams} />;
+  }
+
+  if (section === "auditoria") {
+    return <AuditSection searchParams={searchParams} />;
+  }
+
+  if (section === "equipo") {
+    return <PublicContentSection searchParams={searchParams} />;
   }
 
   if (section === "avisos-pago") {

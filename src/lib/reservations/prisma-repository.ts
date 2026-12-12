@@ -339,6 +339,79 @@ class PrismaBookingTransaction implements BookingTransaction {
     });
   }
 
+  async findActiveReservationsInRange(start: Date, endExclusive: Date) {
+    const rows = await this.tx.reserva.findMany({
+      where: {
+        fechaHoraInicio: { gte: start, lt: endExclusive },
+        estado: "RESERVADA",
+      },
+      include: {
+        categoria: { select: { usaCamilla: true } },
+        usuario: {
+          select: { perfilPaciente: { select: { nivelPilates: true } } },
+        },
+      },
+    });
+    return rows.map(mapReservation);
+  }
+
+  async hasClosureOverlap(from: DateKey, through: DateKey) {
+    const fromDate = new Date(`${from}T00:00:00.000Z`);
+    const throughDate = new Date(`${through}T00:00:00.000Z`);
+    const closure = await this.tx.diaSinActividad.findFirst({
+      where: {
+        fechaDesde: { lte: throughDate },
+        OR: [
+          { fechaHasta: null, fechaDesde: { gte: fromDate } },
+          { fechaHasta: { gte: fromDate } },
+        ],
+      },
+      select: { id: true },
+    });
+    return Boolean(closure);
+  }
+
+  async createDateRangeClosure(
+    from: DateKey,
+    through: DateKey,
+    reason: string,
+  ) {
+    const closure = await this.tx.diaSinActividad.create({
+      data: {
+        fechaDesde: new Date(`${from}T00:00:00.000Z`),
+        fechaHasta: new Date(`${through}T00:00:00.000Z`),
+        motivo: reason,
+      },
+      select: { id: true },
+    });
+    return closure.id;
+  }
+
+  async linkClosureReservations(closureId: string, reservationIds: string[]) {
+    if (!reservationIds.length) return;
+    await this.tx.reservaCierre.createMany({
+      data: reservationIds.map((reservaId) => ({
+        diaSinActividadId: closureId,
+        reservaId,
+      })),
+    });
+  }
+
+  async hasPendingClosureReservation(reservationId: string) {
+    const link = await this.tx.reservaCierre.findFirst({
+      where: { reservaId: reservationId, reprogramadaEn: null },
+      select: { id: true },
+    });
+    return Boolean(link);
+  }
+
+  async markClosureReservationRebooked(reservationId: string) {
+    await this.tx.reservaCierre.updateMany({
+      where: { reservaId: reservationId, reprogramadaEn: null },
+      data: { reprogramadaEn: new Date() },
+    });
+  }
+
   async writeAudit(
     actorId: string,
     action: string,

@@ -9,7 +9,9 @@ export const {
   cancelar,
   marcarAsistencia,
   reprogramar,
+  reprogramarCierre,
   cerrarDia,
+  cerrarRango,
   saldoPorArea,
   abrirSemanaSiguiente,
 } = createReservationService(prismaBookingRepository);

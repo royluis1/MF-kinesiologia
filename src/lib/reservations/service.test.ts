@@ -75,6 +75,13 @@ function makeContext(): BookingContext {
         horaFin: "12:00",
         nivel: null,
       },
+      {
+        area: "KINESIOLOGIA",
+        dia: "MARTES",
+        horaInicio: "09:00",
+        horaFin: "12:00",
+        nivel: null,
+      },
     ],
     cierres: [],
     packs: [makePack(patient.id)],
@@ -132,8 +139,10 @@ class MemoryBookingRepository implements BookingRepository {
   ]);
   readonly audit: { actorId: string; action: string }[] = [];
   readonly locks: string[][] = [];
+  readonly pendingClosureReservations = new Set<string>();
   private readonly lockTails = new Map<string, Promise<void>>();
   private nextId = 1;
+  private nextClosureId = 1;
   private context = makeContext();
 
   get cierres() {
@@ -271,6 +280,36 @@ class MemoryBookingRepository implements BookingRepository {
           motivo: reason,
           franjas: [],
         });
+      },
+      findActiveReservationsInRange: async (start, endExclusive) =>
+        this.reservations.filter(
+          (reservation) =>
+            reservation.estado === "RESERVADA" &&
+            reservation.fechaHoraInicio >= start &&
+            reservation.fechaHoraInicio < endExclusive,
+        ),
+      hasClosureOverlap: async (from, through) =>
+        this.context.cierres.some(
+          (closure) =>
+            closure.fechaDesde <= through &&
+            (closure.fechaHasta ?? closure.fechaDesde) >= from,
+        ),
+      createDateRangeClosure: async (from, through, reason) => {
+        this.context.cierres.push({
+          fechaDesde: from,
+          fechaHasta: through,
+          motivo: reason,
+          franjas: [],
+        });
+        return `closure-${this.nextClosureId++}`;
+      },
+      linkClosureReservations: async (_closureId, reservationIds) => {
+        reservationIds.forEach((id) => this.pendingClosureReservations.add(id));
+      },
+      hasPendingClosureReservation: async (reservationId) =>
+        this.pendingClosureReservations.has(reservationId),
+      markClosureReservationRebooked: async (reservationId) => {
+        this.pendingClosureReservations.delete(reservationId);
       },
       writeAudit: async (actorId, action) => {
         this.audit.push({ actorId, action });
@@ -456,6 +495,23 @@ describe("operaciones transaccionales de reservas", () => {
     ).rejects.toMatchObject({ code: "CANCELLATION_TOO_LATE" });
   });
 
+  it("no permite a un paciente cancelar el turno de otra persona", async () => {
+    const repository = new MemoryBookingRepository();
+    const otherPatientReservation = makeReservation(
+      "patient-2",
+      "someone-elses-reservation",
+    );
+    repository.addReservation(otherPatientReservation);
+
+    await expect(
+      serviceFor(repository).cancelar(
+        { id: otherPatientReservation.id },
+        { userId: patient.id, tipo: "PACIENTE" },
+      ),
+    ).rejects.toMatchObject({ code: "NOT_RESERVATION_OWNER" });
+    expect(otherPatientReservation.estado).toBe("RESERVADA");
+  });
+
   it("el personal pierde la clase al cancelar y la recupera si cancela el centro", async () => {
     const repository = new MemoryBookingRepository();
     const service = serviceFor(repository);
@@ -508,6 +564,74 @@ describe("operaciones transaccionales de reservas", () => {
     });
     expect(repository.reservations[0].estado).toBe("CANCELADA_CENTRO");
     expect(repository.cierres).toHaveLength(1);
+  });
+
+  it("cierra un rango, devuelve las clases y registra todas las reservas afectadas", async () => {
+    const repository = new MemoryBookingRepository();
+    const monday = makeReservation(patient.id, "monday");
+    const tuesday = makeReservation(
+      patient.id,
+      "tuesday",
+      localDateTimeToInstant("2026-12-15", "09:00", timezone),
+    );
+    repository.addReservation(monday);
+    repository.addReservation(tuesday);
+
+    const result = await serviceFor(repository).cerrarRango(
+      "2026-12-14",
+      "2026-12-15",
+      "Feriado puente",
+      { userId: owner.id },
+    );
+
+    expect(result).toMatchObject({
+      desde: "2026-12-14",
+      hasta: "2026-12-15",
+      motivo: "Feriado puente",
+      afectados: [{ reservaId: "monday" }, { reservaId: "tuesday" }],
+    });
+    expect(repository.reservations.map((item) => item.estado)).toEqual([
+      "CANCELADA_CENTRO",
+      "CANCELADA_CENTRO",
+    ]);
+  });
+
+  it("permite reprogramar después del cierre solo dentro de la misma semana", async () => {
+    const repository = new MemoryBookingRepository();
+    const reservation = makeReservation(patient.id, "closed-reservation");
+    repository.addReservation(reservation);
+    const service = serviceFor(repository);
+    const closed = await service.cerrarRango(
+      "2026-12-14",
+      "2026-12-14",
+      "Feriado",
+      { userId: owner.id },
+    );
+
+    await expect(
+      service.reprogramarCierre(
+        { id: reservation.id },
+        localDateTimeToInstant("2026-12-15", "09:00", timezone),
+        { userId: owner.id },
+      ),
+    ).resolves.toMatchObject({
+      id: reservation.id,
+      fechaHoraInicio: localDateTimeToInstant(
+        "2026-12-15",
+        "09:00",
+        timezone,
+      ),
+    });
+    expect(closed.afectados).toHaveLength(1);
+    expect(repository.reservations[0].estado).toBe("RESERVADA");
+    expect(repository.pendingClosureReservations.has(reservation.id)).toBe(false);
+    await expect(
+      service.reprogramarCierre(
+        { id: reservation.id },
+        localDateTimeToInstant("2026-12-15", "10:00", timezone),
+        { userId: owner.id },
+      ),
+    ).rejects.toMatchObject({ code: "CLOSURE_RESERVATION_NOT_PENDING" });
   });
 
   it("calcula el saldo por área sin contar cancelaciones reembolsadas como clases usadas", async () => {

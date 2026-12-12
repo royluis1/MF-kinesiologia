@@ -25,6 +25,7 @@ export type AvailabilityState =
   | "FUERA_DE_VENTANA"
   | "PACK_VENCIDO"
   | "NIVEL_NO_CORRESPONDE"
+  | "TURNO_SUPERPUESTO"
   | "SIN_PACK"
   | "SIN_CLASES"
   | "LIMITE_SEMANAL";
@@ -144,6 +145,7 @@ export type BookingRuleErrorCode =
   | "WEEKLY_LIMIT"
   | "FULL"
   | "NO_BED"
+  | "DUPLICATE_RESERVATION"
   | "LEVEL_MISMATCH"
   | "RESERVATION_NOT_FOUND"
   | "RESERVATION_NOT_ACTIVE"
@@ -154,6 +156,9 @@ export type BookingRuleErrorCode =
   | "OWNER_REQUIRED"
   | "DAY_ALREADY_CLOSED"
   | "INVALID_CLOSURE_REASON"
+  | "INVALID_CLOSURE_RANGE"
+  | "CLOSURE_RANGE_OVERLAP"
+  | "CLOSURE_RESERVATION_NOT_PENDING"
   | "USER_NOT_ALLOWED"
   | "ACTOR_NOT_ALLOWED";
 
@@ -623,6 +628,21 @@ function slotCapacityState(
   return null;
 }
 
+function hasOverlappingReservation(
+  reservations: BookingReservation[],
+  startAt: Date,
+  endAt: Date,
+) {
+  return reservations.some((reservation) => {
+    if (reservation.estado !== "RESERVADA") return false;
+    const reservationEnd = new Date(
+      reservation.fechaHoraInicio.getTime() +
+        reservation.bloques * BLOCK_MINUTES * 60_000,
+    );
+    return reservation.fechaHoraInicio < endAt && reservationEnd > startAt;
+  });
+}
+
 function availabilityReason(state: AvailabilityState) {
   switch (state) {
     case "COMPLETO":
@@ -635,6 +655,8 @@ function availabilityReason(state: AvailabilityState) {
       return "Este turno todavía no está habilitado o ya pasó.";
     case "NIVEL_NO_CORRESPONDE":
       return "Este horario es para otro nivel de Pilates.";
+    case "TURNO_SUPERPUESTO":
+      return "Ya tenés otro turno que se superpone con este horario.";
     default:
       return packReason(state);
   }
@@ -686,6 +708,16 @@ function statusForSlot(
   );
   if (capacityState) {
     return capacityState;
+  }
+
+  if (
+    hasOverlappingReservation(
+      context.reservasUsuario,
+      startAt,
+      endAt,
+    )
+  ) {
+    return "TURNO_SUPERPUESTO";
   }
 
   return "DISPONIBLE";
@@ -997,6 +1029,13 @@ export function validarReserva(
     throw new BookingRuleError(
       "LEVEL_MISMATCH",
       "Solo podés reservar horarios de tu nivel de Pilates.",
+    );
+  }
+
+  if (hasOverlappingReservation(context.reservasUsuario, inicio, endAt)) {
+    throw new BookingRuleError(
+      "DUPLICATE_RESERVATION",
+      "Ya tenés otro turno que se superpone con este horario.",
     );
   }
 

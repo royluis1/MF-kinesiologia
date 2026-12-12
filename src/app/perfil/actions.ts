@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requirePatient } from "@/lib/patient-auth";
 import { getPrismaClient } from "@/lib/prisma";
+import { consumeSensitiveActionRateLimit } from "@/lib/rate-limit";
 
 export type PaymentNoticeActionState = {
   status: "idle" | "success" | "error";
@@ -16,6 +17,18 @@ export async function notifyPaymentAction(
   void previousState;
   void formData;
   const patient = await requirePatient("/perfil");
+  const rateLimit = await consumeSensitiveActionRateLimit(
+    "patient:payment-notice",
+    patient.id,
+    3,
+    10 * 60_000,
+  );
+  if (!rateLimit.allowed) {
+    return {
+      status: "error",
+      message: `Ya se alcanzó el límite de avisos. Esperá ${rateLimit.retryAfterSeconds} segundos.`,
+    };
+  }
   const prisma = getPrismaClient();
   const lockKey = `aviso-pago:${patient.id}`;
 

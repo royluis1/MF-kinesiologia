@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { whatsappHref } from "@/lib/whatsapp";
 
 type SiteHeaderProps = {
   variant?: "overlay" | "bar";
@@ -12,10 +13,14 @@ export default function SiteHeader({
 }: SiteHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const controlsRef = useRef<HTMLDivElement>(null);
+  const menuToggleRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuToggleRef.current?.focus();
+      }
     }
 
     function handleClick(event: MouseEvent) {
@@ -45,16 +50,22 @@ export default function SiteHeader({
           type="checkbox"
           id="m"
           className="hx-vh"
-          aria-label="Abrir menú"
+          aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
+          aria-controls="site-menu"
           checked={menuOpen}
+          ref={menuToggleRef}
           onChange={(event) => setMenuOpen(event.target.checked)}
         />
-        <label className="hx-bt" htmlFor="m" aria-label="Abrir menú">
+        <label
+          className="hx-bt"
+          htmlFor="m"
+          aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
+        >
           <i />
           <i />
           <i />
         </label>
-        <nav className="hx-mn" aria-label="Menú principal">
+        <nav className="hx-mn" id="site-menu" aria-label="Menú principal">
           <Link href="/" onClick={() => setMenuOpen(false)}>
             Inicio
           </Link>
@@ -74,7 +85,7 @@ export default function SiteHeader({
             Sacar turno
           </Link>
           <a
-            href="https://wa.me/5492657326131"
+            href={whatsappHref()}
             onClick={() => setMenuOpen(false)}
           >
             Contactanos

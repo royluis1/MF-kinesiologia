@@ -6,10 +6,12 @@ import {
   formatWeekRange,
   getPatientReservationWeek,
 } from "@/lib/patient-booking-view";
+import { whatsappHref } from "@/lib/whatsapp";
 import styles from "@/app/patient.module.css";
 
-const whatsappUrl =
-  "https://wa.me/5492657326131?text=Hola%2C%20quiero%20consultar%20por%20un%20pack%20de%20kinesiolog%C3%ADa.";
+const whatsappUrl = whatsappHref(
+  "Hola, quiero consultar por un pack de kinesiología.",
+);
 
 export default async function KinesiologyReservationPage({
   searchParams,

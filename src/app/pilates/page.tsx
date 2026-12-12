@@ -5,6 +5,7 @@ import SiteHeader from "@/components/SiteHeader";
 import TeamSection from "@/components/TeamSection";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import { pilatesCover, pilatesLevels } from "@/data/pilates";
+import { whatsappHref } from "@/lib/whatsapp";
 
 export const metadata: Metadata = {
   title: "Pilates | MF Kinesiología Activa",
@@ -12,9 +13,9 @@ export const metadata: Metadata = {
     "Conocé Pilates en MF Kinesiología Activa, Villa Mercedes. Consultá por los horarios de cada nivel y reservá por WhatsApp.",
 };
 
-const reservationUrl = `https://wa.me/5492657326131?text=${encodeURIComponent(
+const reservationUrl = whatsappHref(
   "Hola, quiero reservar una clase de Pilates. ¿Me comparten los horarios disponibles?",
-)}`;
+);
 
 export default function PilatesPage() {
   return (

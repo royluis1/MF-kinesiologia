@@ -61,7 +61,7 @@
   background: var(--blue);
   color: var(--on);
   cursor: pointer;
-  font: 700 1rem var(--b);
+  font: 700 1rem var(--h);
 }
 
 .button:disabled {
@@ -70,7 +70,7 @@
 }
 
 .error {
-  color: #b42318 !important;
+  color: var(--error) !important;
 }
 
 .backLink {

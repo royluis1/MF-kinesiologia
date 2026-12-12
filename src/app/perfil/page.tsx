@@ -9,10 +9,10 @@ import {
 } from "@/lib/patient-booking-view";
 import { saldoPorArea } from "@/lib/reservations/server";
 import { getPrismaClient } from "@/lib/prisma";
+import { whatsappHref } from "@/lib/whatsapp";
 import styles from "@/app/patient.module.css";
 
-const whatsappUrl =
-  "https://wa.me/5492657326131?text=Hola%2C%20quiero%20consultar%20por%20mi%20pack.";
+const whatsappUrl = whatsappHref("Hola, quiero consultar por mi pack.");
 
 function historyStatus(state: string) {
   switch (state) {

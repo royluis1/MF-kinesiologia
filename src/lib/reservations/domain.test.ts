@@ -161,6 +161,23 @@ describe("validarReserva", () => {
     ).toThrowError(expect.objectContaining({ code: "NO_ACTIVE_PACK" }));
   });
 
+  it("rechaza un turno duplicado o que se superpone con otro del mismo paciente", () => {
+    const existing = reservation("already-booked", start, {
+      userId: "patient-1",
+      packId: pack.id,
+    });
+
+    expect(() =>
+      validarReserva(
+        makeContext({ reservasUsuario: [existing] }),
+        category.id,
+        start,
+      ),
+    ).toThrowError(
+      expect.objectContaining({ code: "DUPLICATE_RESERVATION" }),
+    );
+  });
+
   it("abre la semana siguiente solo después de la hora del sábado configurada", () => {
     const config = {
       zonaHoraria: timezone,
@@ -269,5 +286,32 @@ describe("obtenerDisponibilidad", () => {
     expect(slots.every((slot) => slot.estado === "NIVEL_NO_CORRESPONDE")).toBe(
       true,
     );
+  });
+
+  it("marca como no disponible el turno que se superpone con una reserva propia", () => {
+    const existing = reservation("already-booked", start, {
+      userId: "patient-1",
+      packId: pack.id,
+    });
+    const context = makeContext({
+      reservasUsuario: [existing],
+      configuracion: {
+        ...makeContext().configuracion,
+        cupoTotalBloque: 12,
+      },
+    });
+
+    const slots = obtenerDisponibilidad(
+      "KINESIOLOGIA",
+      "2026-12-14",
+      context.usuario,
+      context,
+    );
+    const duplicate = slots.find((slot) => slot.inicio === start.toISOString());
+
+    expect(duplicate).toMatchObject({
+      estado: "TURNO_SUPERPUESTO",
+      motivo: "Ya tenés otro turno que se superpone con este horario.",
+    });
   });
 });

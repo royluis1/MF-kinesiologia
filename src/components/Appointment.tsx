@@ -7,8 +7,8 @@ import {
   getServerDateSnapshot,
   subscribeToDateSnapshot,
 } from "@/lib/argentina-date";
+import { whatsappHref } from "@/lib/whatsapp";
 
-const PHONE_NUMBER = "5492657326131";
 const DURATION_MINUTES = 60;
 const SERVICES = [
   "Kinesiología deportiva",
@@ -153,7 +153,7 @@ export default function Appointment() {
     }\nDía: ${formatDate(date)}\nHorario: ${selection.time}\nPaciente: ${name.trim()}\nTeléfono: ${phone.trim()}\nCobertura: ${coverage}`;
 
     window.open(
-      `https://wa.me/${PHONE_NUMBER}?text=${encodeURIComponent(message)}`,
+      whatsappHref(message),
       "_blank",
       "noopener",
     );

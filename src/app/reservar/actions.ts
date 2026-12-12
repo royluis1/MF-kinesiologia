@@ -5,6 +5,7 @@ import { z } from "zod";
 import { BookingRuleError } from "@/lib/reservations/domain";
 import { reservar, cancelar } from "@/lib/reservations/server";
 import { requirePatient } from "@/lib/patient-auth";
+import { consumeSensitiveActionRateLimit } from "@/lib/rate-limit";
 
 export type ReservationActionState = {
   status: "idle" | "success" | "error";
@@ -15,16 +16,32 @@ const reservationSchema = z.object({
   categoriaId: z.string().uuid("Elegí una categoría válida."),
   inicio: z.string().datetime("Elegí un horario válido."),
 });
+const returnToSchema = z.enum([
+  "/reservar/kinesiologia",
+  "/reservar/pilates",
+]);
 
 export async function createReservationAction(
   _previousState: ReservationActionState,
   formData: FormData,
 ): Promise<ReservationActionState> {
-  const returnTo =
-    formData.get("returnTo") === "/reservar/pilates"
-      ? "/reservar/pilates"
-      : "/reservar/kinesiologia";
+  const returnToResult = returnToSchema.safeParse(formData.get("returnTo"));
+  const returnTo = returnToResult.success
+    ? returnToResult.data
+    : "/reservar/kinesiologia";
   const patient = await requirePatient(returnTo);
+  const rateLimit = await consumeSensitiveActionRateLimit(
+    "patient:reserve",
+    patient.id,
+    10,
+    60_000,
+  );
+  if (!rateLimit.allowed) {
+    return {
+      status: "error",
+      message: `Demasiados intentos. Esperá ${rateLimit.retryAfterSeconds} segundos y volvé a intentar.`,
+    };
+  }
   const parsed = reservationSchema.safeParse({
     categoriaId: formData.get("categoriaId"),
     inicio: formData.get("inicio"),
@@ -71,6 +88,18 @@ export async function cancelReservationAction(
   formData: FormData,
 ): Promise<ReservationActionState> {
   const patient = await requirePatient("/mis-turnos");
+  const rateLimit = await consumeSensitiveActionRateLimit(
+    "patient:cancel",
+    patient.id,
+    5,
+    5 * 60_000,
+  );
+  if (!rateLimit.allowed) {
+    return {
+      status: "error",
+      message: `Demasiadas cancelaciones seguidas. Esperá ${rateLimit.retryAfterSeconds} segundos y volvé a intentar.`,
+    };
+  }
   const parsed = reservationIdSchema.safeParse(formData.get("reservaId"));
   if (!parsed.success) {
     return {

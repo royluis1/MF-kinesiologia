@@ -158,11 +158,12 @@ model HorarioSemanal {
 }
 
 model DiaSinActividad {
-  id         String               @id @default(uuid()) @db.Uuid
-  fechaDesde DateTime             @db.Date
-  fechaHasta DateTime?            @db.Date
-  motivo     String               @db.VarChar(240)
-  franjas    FranjaSinActividad[]
+  id             String               @id @default(uuid()) @db.Uuid
+  fechaDesde     DateTime             @db.Date
+  fechaHasta     DateTime?            @db.Date
+  motivo         String               @db.VarChar(240)
+  franjas        FranjaSinActividad[]
+  reservasCierre ReservaCierre[]
 
   @@index([fechaDesde, fechaHasta])
 }
@@ -214,20 +215,21 @@ model Pack {
 }
 
 model Reserva {
-  id              String        @id @default(uuid()) @db.Uuid
-  userId          String        @db.Uuid
-  packId          String        @db.Uuid
+  id              String          @id @default(uuid()) @db.Uuid
+  userId          String          @db.Uuid
+  packId          String          @db.Uuid
   area            Area
-  categoriaId     String        @db.Uuid
-  fechaHoraInicio DateTime      @db.Timestamptz(3)
+  categoriaId     String          @db.Uuid
+  fechaHoraInicio DateTime        @db.Timestamptz(3)
   bloques         Int
   nivelPilates    NivelPilates?
-  estado          EstadoReserva @default(RESERVADA)
-  creadaPorId     String        @db.Uuid
-  usuario         User          @relation("ReservaPaciente", fields: [userId], references: [id], onDelete: Restrict)
-  pack            Pack          @relation(fields: [packId, area], references: [id, area], onDelete: Restrict)
-  categoria       Categoria     @relation(fields: [categoriaId, area], references: [id, area], onDelete: Restrict)
-  creadaPor       User          @relation("ReservaCreador", fields: [creadaPorId], references: [id], onDelete: Restrict)
+  estado          EstadoReserva   @default(RESERVADA)
+  creadaPorId     String          @db.Uuid
+  usuario         User            @relation("ReservaPaciente", fields: [userId], references: [id], onDelete: Restrict)
+  pack            Pack            @relation(fields: [packId, area], references: [id, area], onDelete: Restrict)
+  categoria       Categoria       @relation(fields: [categoriaId, area], references: [id, area], onDelete: Restrict)
+  creadaPor       User            @relation("ReservaCreador", fields: [creadaPorId], references: [id], onDelete: Restrict)
+  cierres         ReservaCierre[]
 
   @@index([fechaHoraInicio, area])
   @@index([area, fechaHoraInicio, estado])
@@ -245,4 +247,64 @@ model LogAuditoria {
 
   @@index([cuando])
   @@index([quienId, cuando])
+}
+
+model Profesional {
+  id             String   @id @default(uuid()) @db.Uuid
+  slug           String   @unique @db.VarChar(120)
+  nombre         String   @db.VarChar(150)
+  area           Area
+  especialidades String   @db.Text
+  fotoUrl        String?  @db.VarChar(2048)
+  fotoAlt        String?  @db.VarChar(300)
+  esEjemplo      Boolean  @default(false)
+  activo         Boolean  @default(true)
+  orden          Int      @default(0)
+  creadoEn       DateTime @default(now()) @db.Timestamptz(3)
+  actualizadoEn  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([activo, orden])
+}
+
+model ReservaCierre {
+  id                String          @id @default(uuid()) @db.Uuid
+  diaSinActividadId String          @db.Uuid
+  reservaId         String          @db.Uuid
+  reprogramadaEn    DateTime?       @db.Timestamptz(3)
+  diaSinActividad   DiaSinActividad @relation(fields: [diaSinActividadId], references: [id], onDelete: Cascade)
+  reserva           Reserva         @relation(fields: [reservaId], references: [id], onDelete: Cascade)
+
+  @@unique([diaSinActividadId, reservaId])
+  @@index([diaSinActividadId, reprogramadaEn])
+}
+
+model ServicioPublico {
+  id            String         @id @default(uuid()) @db.Uuid
+  slug          String         @unique @db.VarChar(120)
+  titulo        String         @db.VarChar(150)
+  descripcion   String         @db.Text
+  creadoEn      DateTime       @default(now()) @db.Timestamptz(3)
+  actualizadoEn DateTime       @updatedAt @db.Timestamptz(3)
+  fotos         ServicioFoto[]
+}
+
+model ServicioFoto {
+  id         String          @id @default(uuid()) @db.Uuid
+  servicioId String          @db.Uuid
+  fotoUrl    String          @db.VarChar(2048)
+  alt        String          @db.VarChar(300)
+  orden      Int             @default(0)
+  creadoEn   DateTime        @default(now()) @db.Timestamptz(3)
+  servicio   ServicioPublico @relation(fields: [servicioId], references: [id], onDelete: Cascade)
+
+  @@index([servicioId, orden])
+}
+
+model RateLimitBucket {
+  key             String   @id @db.Char(64)
+  attempts        Int      @default(0)
+  windowStartedAt DateTime @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([updatedAt])
 }
