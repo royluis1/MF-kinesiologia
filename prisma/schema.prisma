@@ -1,0 +1,248 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Rol {
+  PACIENTE
+  SECRETARIA
+  DUENO
+}
+
+enum RolPersonal {
+  SECRETARIA
+  DUENO
+}
+
+enum Area {
+  KINESIOLOGIA
+  PILATES
+}
+
+enum NivelPilates {
+  PRINCIPIANTE
+  MEDIO
+  AVANZADO
+}
+
+enum DiaSemana {
+  LUNES
+  MARTES
+  MIERCOLES
+  JUEVES
+  VIERNES
+  SABADO
+  DOMINGO
+}
+
+enum EstadoReserva {
+  RESERVADA
+  ASISTIO
+  AUSENTE
+  CANCELADA_PACIENTE
+  CANCELADA_PERSONAL
+  CANCELADA_CENTRO
+}
+
+enum EstadoAvisoPago {
+  PENDIENTE
+  ATENDIDO
+}
+
+model User {
+  id              String          @id @default(uuid()) @db.Uuid
+  email           String?         @unique @db.VarChar(320)
+  nombre          String?         @db.VarChar(150)
+  celular         String?         @db.VarChar(30)
+  rol             Rol             @default(PACIENTE)
+  activo          Boolean         @default(true)
+  creadoEn        DateTime        @default(now()) @db.Timestamptz(3)
+  actualizadoEn   DateTime        @updatedAt @db.Timestamptz(3)
+  perfilPaciente  PerfilPaciente?
+  packs           Pack[]          @relation("PackPaciente")
+  packsCreados    Pack[]          @relation("PackCreador")
+  reservas        Reserva[]       @relation("ReservaPaciente")
+  reservasCreadas Reserva[]       @relation("ReservaCreador")
+  avisosPago      AvisoPago[]     @relation("AvisoPagoPaciente")
+  avisosAtendidos AvisoPago[]     @relation("AvisoPagoPersonal")
+  logsAuditoria   LogAuditoria[]  @relation("AuditoriaActor")
+
+  @@index([rol, activo])
+}
+
+model AvisoPago {
+  id            String          @id @default(uuid()) @db.Uuid
+  userId        String          @db.Uuid
+  estado        EstadoAvisoPago @default(PENDIENTE)
+  creadoEn      DateTime        @default(now()) @db.Timestamptz(3)
+  atendidoEn    DateTime?       @db.Timestamptz(3)
+  atendidoPorId String?         @db.Uuid
+  usuario       User            @relation("AvisoPagoPaciente", fields: [userId], references: [id], onDelete: Cascade)
+  atendidoPor   User?           @relation("AvisoPagoPersonal", fields: [atendidoPorId], references: [id], onDelete: SetNull)
+
+  @@index([estado, creadoEn])
+  @@index([userId, estado])
+}
+
+model PerfilPaciente {
+  userId             String        @id @db.Uuid
+  nivelPilates       NivelPilates?
+  notaAdministrativa String?       @db.Text
+  usuario            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PersonalAutorizado {
+  email         String      @id @db.VarChar(320)
+  rol           RolPersonal
+  activo        Boolean     @default(true)
+  creadoEn      DateTime    @default(now()) @db.Timestamptz(3)
+  actualizadoEn DateTime    @updatedAt @db.Timestamptz(3)
+
+  @@index([activo, rol])
+}
+
+model Categoria {
+  id              String               @id @default(uuid()) @db.Uuid
+  nombre          String               @db.VarChar(120)
+  area            Area
+  usaCamilla      Boolean?
+  duracionBloques Int?
+  activa          Boolean              @default(true)
+  reservas        Reserva[]
+  franjas         FranjaSinActividad[]
+
+  @@unique([area, nombre])
+  @@unique([id, area])
+  @@index([area, activa])
+}
+
+model Configuracion {
+  id                     Int             @id @default(1)
+  cupoTotalBloque        Int             @default(10)
+  camillas               Int             @default(2)
+  cupoPilates            Int             @default(6)
+  horasLimiteCancelacion Int             @default(8)
+  horaAperturaSemana     DateTime?       @db.Time(0)
+  zonaHoraria            String          @default("America/Argentina/Buenos_Aires") @db.VarChar(64)
+  creadoEn               DateTime        @default(now()) @db.Timestamptz(3)
+  actualizadoEn          DateTime        @updatedAt @db.Timestamptz(3)
+  cuposTemporada         CupoTemporada[]
+}
+
+model CupoTemporada {
+  id              String        @id @default(uuid()) @db.Uuid
+  configuracionId Int           @default(1)
+  desde           DateTime      @db.Date
+  hasta           DateTime      @db.Date
+  cupoTotalBloque Int
+  configuracion   Configuracion @relation(fields: [configuracionId], references: [id], onDelete: Cascade)
+
+  @@unique([configuracionId, desde, hasta])
+  @@index([desde, hasta])
+}
+
+model HorarioSemanal {
+  id         String        @id @default(uuid()) @db.Uuid
+  area       Area
+  dia        DiaSemana
+  horaInicio DateTime      @db.Time(0)
+  horaFin    DateTime      @db.Time(0)
+  nivel      NivelPilates?
+
+  @@index([area, dia, nivel])
+  @@index([dia])
+}
+
+model DiaSinActividad {
+  id         String               @id @default(uuid()) @db.Uuid
+  fechaDesde DateTime             @db.Date
+  fechaHasta DateTime?            @db.Date
+  motivo     String               @db.VarChar(240)
+  franjas    FranjaSinActividad[]
+
+  @@index([fechaDesde, fechaHasta])
+}
+
+model FranjaSinActividad {
+  id                String          @id @default(uuid()) @db.Uuid
+  diaSinActividadId String          @db.Uuid
+  area              Area?
+  categoriaId       String?         @db.Uuid
+  horaInicio        DateTime        @db.Time(0)
+  horaFin           DateTime        @db.Time(0)
+  diaSinActividad   DiaSinActividad @relation(fields: [diaSinActividadId], references: [id], onDelete: Cascade)
+  categoria         Categoria?      @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
+
+  @@index([diaSinActividadId, area])
+}
+
+model PlanPack {
+  id              String @id @default(uuid()) @db.Uuid
+  nombre          String @db.VarChar(120)
+  area            Area
+  clasesTotales   Int
+  clasesPorSemana Int
+  packs           Pack[]
+
+  @@unique([area, nombre])
+  @@unique([id, area])
+}
+
+model Pack {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
+  planPackId       String?   @db.Uuid
+  area             Area
+  clasesTotales    Int
+  clasesPorSemana  Int
+  fechaCompra      DateTime  @default(now()) @db.Timestamptz(3)
+  fechaVencimiento DateTime  @db.Date
+  formaPago        String    @db.VarChar(40)
+  creadoPorId      String    @db.Uuid
+  usuario          User      @relation("PackPaciente", fields: [userId], references: [id], onDelete: Restrict)
+  planPack         PlanPack? @relation(fields: [planPackId, area], references: [id, area], onDelete: Restrict)
+  creadoPor        User      @relation("PackCreador", fields: [creadoPorId], references: [id], onDelete: Restrict)
+  reservas         Reserva[]
+
+  @@unique([id, area])
+  @@index([userId, area, fechaVencimiento])
+  @@index([creadoPorId, fechaCompra])
+}
+
+model Reserva {
+  id              String        @id @default(uuid()) @db.Uuid
+  userId          String        @db.Uuid
+  packId          String        @db.Uuid
+  area            Area
+  categoriaId     String        @db.Uuid
+  fechaHoraInicio DateTime      @db.Timestamptz(3)
+  bloques         Int
+  nivelPilates    NivelPilates?
+  estado          EstadoReserva @default(RESERVADA)
+  creadaPorId     String        @db.Uuid
+  usuario         User          @relation("ReservaPaciente", fields: [userId], references: [id], onDelete: Restrict)
+  pack            Pack          @relation(fields: [packId, area], references: [id, area], onDelete: Restrict)
+  categoria       Categoria     @relation(fields: [categoriaId, area], references: [id, area], onDelete: Restrict)
+  creadaPor       User          @relation("ReservaCreador", fields: [creadaPorId], references: [id], onDelete: Restrict)
+
+  @@index([fechaHoraInicio, area])
+  @@index([area, fechaHoraInicio, estado])
+  @@index([userId, fechaHoraInicio])
+  @@index([packId, fechaHoraInicio])
+}
+
+model LogAuditoria {
+  id      String   @id @default(uuid()) @db.Uuid
+  quienId String?  @db.Uuid
+  que     String   @db.VarChar(120)
+  cuando  DateTime @default(now()) @db.Timestamptz(3)
+  detalle Json?    @db.JsonB
+  quien   User?    @relation("AuditoriaActor", fields: [quienId], references: [id], onDelete: SetNull)
+
+  @@index([cuando])
+  @@index([quienId, cuando])
+}

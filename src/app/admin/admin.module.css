@@ -1,0 +1,437 @@
+.adminRoot {
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 26px 18px;
+  border-right: 1px solid var(--line);
+  background: var(--soft);
+}
+
+.brand {
+  color: var(--blue);
+  font: 700 1.05rem var(--h);
+  text-decoration: none;
+}
+
+.role,
+.eyebrow {
+  margin: 0;
+  color: var(--mute);
+  font-size: 0.9rem;
+}
+
+.nav {
+  display: grid;
+  gap: 6px;
+}
+
+.navLink,
+.backLink {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 9px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.navLink:hover,
+.backLink:hover {
+  background: var(--mid);
+}
+
+.backLink {
+  margin-top: auto;
+  color: var(--blue);
+}
+
+.main {
+  min-width: 0;
+}
+
+.topbar {
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+  padding: 12px clamp(18px, 4vw, 48px);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar form {
+  margin: 0;
+}
+
+.content {
+  width: min(100%, 1120px);
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 52px);
+}
+
+.stack {
+  display: grid;
+  gap: 24px;
+}
+
+.title {
+  margin-top: 6px;
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+}
+
+.muted {
+  color: var(--mute);
+}
+
+.card {
+  display: grid;
+  gap: 18px;
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+}
+
+.card h2 {
+  font-size: 1.25rem;
+}
+
+.formRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 0.4fr);
+  gap: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.field input,
+.field select,
+.inlineForm select {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+
+.primaryButton,
+.secondaryButton {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--blue);
+  color: var(--on);
+  cursor: pointer;
+  font: 700 0.95rem var(--b);
+}
+
+.secondaryButton {
+  background: transparent;
+  color: var(--blue);
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+
+.searchRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.searchRow .field {
+  flex: 1 1 260px;
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+}
+
+.field textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.fieldHint,
+.formMessage {
+  margin: 0;
+  color: var(--mute);
+}
+
+.errorMessage {
+  color: #b42318;
+}
+
+.successMessage {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.twoColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.patientResults {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.patientResult {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.patientResult a {
+  color: var(--blue);
+  font-weight: 700;
+}
+
+.dataList {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 14px;
+  margin: 0;
+}
+
+.dataList dt {
+  color: var(--mute);
+}
+
+.dataList dd {
+  margin: 0;
+}
+
+.statusPill {
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--blue);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.tabRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tabRow a,
+.tabRow button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--blue);
+  font: 700 0.95rem var(--b);
+  text-decoration: none;
+}
+
+.calendarGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.calendarCard {
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.calendarCard summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.calendarNames {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calendarPerson {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.calendarPersonActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tableWrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.sheet {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  background: var(--bg);
+}
+
+.sheet th,
+.sheet td {
+  min-width: 120px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.sheet th {
+  background: var(--soft);
+}
+
+.sheet ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.sheetCellEmpty {
+  color: var(--mute);
+}
+
+.staffList {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.staffItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.staffItem p {
+  margin: 2px 0 0;
+}
+
+.inlineForm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 760px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    gap: 12px;
+    padding: 18px 5vw;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .nav {
+    display: flex;
+    overflow-x: auto;
+    gap: 4px;
+  }
+
+  .navLink {
+    flex: 0 0 auto;
+  }
+
+  .backLink {
+    margin-top: 0;
+  }
+
+  .formRow {
+    grid-template-columns: 1fr;
+  }
+
+  .twoColumns {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .topbar {
+    justify-content: space-between;
+    padding-inline: 5vw;
+  }
+
+  .staffItem {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .inlineForm {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
