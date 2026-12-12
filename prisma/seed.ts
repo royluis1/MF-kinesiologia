@@ -6,10 +6,10 @@ import {
   RolPersonal,
 } from "../src/generated/prisma/client";
 
-const connectionString = process.env.DIRECT_URL;
+const connectionString = process.env.DATABASE_URL;
 
 if (!connectionString) {
-  throw new Error("DIRECT_URL es necesaria para ejecutar el seed.");
+  throw new Error("DATABASE_URL es necesaria para ejecutar el seed.");
 }
 
 const prisma = new PrismaClient({
